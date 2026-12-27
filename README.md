@@ -11,9 +11,7 @@
 
 [![Play now](https://img.shields.io/badge/%E2%96%B6%20PLAY%20NOW-e3352b?style=for-the-badge)](https://slay-bells.vercel.app)
 
-[![Slay Bells: New York trailer preview](docs/media/trailer-preview.gif)](docs/media/trailer.mp4)
-
-**[Watch the full trailer](docs/media/trailer.mp4)** (40 seconds, with sound)
+![Slay Bells: New York gameplay preview](docs/media/trailer-preview.gif)
 
 **[Read how it was made on my blog](https://thedeveloperstory.com/2026/12/26/i-built-a-3d-santa-game-with-claude-opus-5-6/)**
 
@@ -88,7 +86,7 @@ The game is plain HTML, CSS and JavaScript modules, with no build step or packag
 | `index.html` | Page markup and three.js import map |
 | `css/style.css` | Styles for the HUD, menus and screens |
 | `data/` | Motion clips and photo textures |
-| `docs/media/` | Trailer and README images |
+| `docs/media/` | README images and preview GIF |
 | `src/core.js` | Renderer, quality settings, geometry helpers |
 | `src/map.js` | City layout, collisions, route finding |
 | `src/chars.js`, `src/outfits.js` | Characters, poses, clothes |
