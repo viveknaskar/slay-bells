@@ -4,7 +4,7 @@ import {GRID, LX, LZ, NX, NZ, RIVZ0, RIVZ1, district, nearNode, roadH, roadV, ro
 import {FIRES} from './world.js';
 import {VEH, sleigh} from './vehicles.js';
 import {applyQ, composer, gradeP, setDynScale} from './fx.js';
-import {AC, SFX, audioInit, musicG, musicOn, setMusicOn, setNextNote, setVoiceOn, speak, voiceOn} from './audio.js';
+import {AC, SFX, audioInit, audioPause, musicG, musicOn, setMusicOn, setNextNote, setVoiceOn, speak, voiceOn} from './audio.js';
 import {G, GOONS, NIGHT, P, STOPS, camUpdate, cycleStop, keys, later, locked, mDown, mdx, mdy, near, nodePos, pickNear, pressed, sel, setLocked, setMDown, setMdx, setMdy, slapAttack, startStop, throwBall, toggleVeh, whistle} from './game.js';
 
 // ===== UI =====
@@ -47,14 +47,15 @@ const mm=$('mm'),mctx=mm.getContext('2d');
 export function setState(s){G.state=s;document.body.dataset.s=s}
 function lock(){try{const r=canvas.requestPointerLock?.();r?.catch?.(()=>G.noLock=true)}catch(e){G.noLock=true}setTimeout(()=>{if(!locked)G.noLock=true},600)}
 export function startGame(){audioInit();if(G.over){location.reload();return}setState('play');$('title').hidden=true;$('hud').hidden=false;if(!TOUCH)lock();pickNear();camUpdate(0,true);toast('Christmas Eve, New York. Ten doors before sunrise.');later(()=>say('Santa','Ten stops tonight. Some nice, some very naughty. Let\'s ride.'),500);speak('santa','Ho ho ho! Ten stops tonight. Some nice, some very naughty. Let\'s ride.');later(()=>toast(TOUCH?'Walk to the sleigh and tap Use':'Walk to the sleigh and press [E]. Hold [Space] to fly.'),2600)}
-function pause(){if(G.state!='play')return;setState('pause');$('pause').hidden=false;document.exitPointerLock?.();try{speechSynthesis.pause()}catch(e){}}
-function resume(){setState('play');$('pause').hidden=true;$('mapBig').hidden=true;if(!TOUCH)lock();try{speechSynthesis.resume()}catch(e){}}
+function pause(){if(G.state!='play')return;setState('pause');audioPause(true);$('pause').hidden=false;document.exitPointerLock?.();try{speechSynthesis.pause()}catch(e){}}
+function resume(){setState('play');audioPause(document.hidden);for(const k in pressed)delete pressed[k];$('pause').hidden=true;$('mapBig').hidden=true;if(!TOUCH)lock();try{speechSynthesis.resume()}catch(e){}}
 export function endGame(win){if(G.over)return;G.over=true;setState('over');document.exitPointerLock?.();$('hud').hidden=true;$('end').hidden=false;const left=Math.max(0,Math.round((NIGHT-G.clock)/NIGHT*480));const total=G.cheer+(win?left*2:0);const best=Math.max(store.best||0,total);const nb=total>(store.best||0);store.best=best;saveStore();$('eh').textContent=win?'Christmas is saved':'The sun came up';$('ep').textContent=win?'Every door in New York got exactly what it deserved.':'You ran out of night. '+STOPS.filter(s=>!s.done).length+' doors are still waiting.';
  $('estats').innerHTML=[['Gifts given',G.nice],['Slaps delivered',G.slaps],['Hardest slap',G.best?G.best+'%':'none'],['Cookies eaten',G.cookies],['Time to spare',win?Math.floor(left/60)+'h '+left%60+'m':'none'],[nb?'New best score':'Score (best '+best.toLocaleString()+')',total.toLocaleString()]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');(win?SFX.good:SFX.bad)()}
 // ---------- input ----------
 export const touch={on:false,x:0,y:0,up:false,dn:false,boost:false};
 function act(){if(G.state=='cut'){const c=G.cut;if(c.ph==4)c.go=true;else c.skip=true;return}if(G.state!='play')return;const s=near();if(s)startStop(s);else toggleVeh()}
-addEventListener('keydown',e=>{if(e.repeat){if(['Space','Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();return}keys[e.code]=true;pressed[e.code]=true;if(G.state=='title'||G.state=='load')return;if(['Space','Tab','ArrowUp','ArrowDown','ControlLeft'].includes(e.code))e.preventDefault();
+document.addEventListener('visibilitychange',()=>audioPause(document.hidden||G.state=='pause'));
+addEventListener('keydown',e=>{const live=G.state=='play'||G.state=='cut';if(e.repeat){if(live&&['Space','Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();return}keys[e.code]=true;pressed[e.code]=true;if(G.state=='title'||G.state=='load')return;if(live&&['Space','Tab','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault();
  if(e.code=='KeyE'||e.code=='Enter')act();if(e.code=='Space'&&G.state=='cut')act();if(e.code=='KeyP'||e.code=='Escape'){if(G.state=='play')pause();else if(G.state=='pause')resume()}
  if(e.code=='KeyM'&&(G.state=='play'||G.state=='pause')){if($('mapBig').hidden){pause();$('pause').hidden=true;$('mapBig').hidden=false;drawBig()}else resume()}
  if(G.state!='play')return;if(e.code=='KeyF')slapAttack();if(e.code=='KeyG')whistle();if(e.code=='Tab'||e.code=='KeyT')cycleStop();if(e.code=='KeyR'){setMusicOn(!musicOn);store.music=musicOn;saveStore();if(musicG)musicG.gain.value=musicOn?.16:0;if(AC)setNextNote(AC.currentTime+.1);toast(musicOn?'North Pole FM: on':'Radio off');syncOpt()}});

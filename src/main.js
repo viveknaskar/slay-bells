@@ -14,7 +14,7 @@ import {bubble, buildMap, endGame, hudUpdate, setState, startGame, syncOpt, touc
 let last=0,fpsA=60,fpsT=0;
 function step(dt0){const dt=dt0*G.slow;timersUpdate(dt0);worldUpdate(dt);G.t+=dt;G.shake=Math.max(0,G.shake-dt0*1.6);G.hurt=Math.max(0,G.hurt-dt0*1.8);gradeP.uniforms.hurt.value=G.hurt*.7+(G.hp<25?.25:0);
  const f=P.veh||P;
- if(G.state=='play'||G.state=='cut'){if(G.state=='play'){G.clock+=dt;if(G.clock>=NIGHT){endGame(false);return}survival(dt);heatUpdate(dt)}weather(dt);
+ if(G.state=='play'||G.state=='cut'){if(G.state=='play'){if(STOPS.some(s=>!s.done)){G.clock+=dt;if(G.clock>=NIGHT){endGame(false);return}}survival(dt);heatUpdate(dt)}weather(dt);
   if(sleigh.call)sleighCall(dt);
   if(P.veh){const v=P.veh,I=G.state=='play'&&P.down<=0?inp():{f:0,r:0};if(v.isSleigh){sleighDrive(v,dt,I);P.ch.set('sit',1);P.ch.play('idle',.1);P.ch.g.visible=true}else{carDrive(v,dt,I);P.ch.g.visible=false}P.x=v.x;P.y=v.y;P.z=v.z;P.h=v.h}
   else{footUpdate(dt);if(sleigh.y>0&&!sleigh.call){sleigh.y=Math.max(groundH(sleigh.x,sleigh.z,sleigh.y),sleigh.y-6*dt)}}
