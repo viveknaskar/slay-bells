@@ -126,17 +126,19 @@ export function makeBody(o){const B=new Body(),X=[1,0,0],Y=[0,1,0],Z=[0,0,1];
 export const charMat=(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:.75});m.onBeforeCompile=s=>{
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aMat;varying vec3 vMat3;varying vec3 vBind;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMat3=aMat;vBind=position;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-varying vec3 vMat3;varying vec3 vBind;
+varying vec3 vMat3;varying vec3 vBind;float gSheen=0.;
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float hgt(vec3 p){vec3 q=p+.05*n3(p*9.);return vMat3.y*(.011*n3(q*vec3(13.,17.,13.))+.004*n3(q*34.))+vMat3.z*.0011*n3(p*vec3(260.,200.,260.));}`)
- .replace('#include <roughnessmap_fragment>','float roughnessFactor=vMat3.x;')
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(vMat3.x*(.86+.28*n3(vBind*vec3(60.,48.,60.))),.05,1.);')
  .replace('#include <metalnessmap_fragment>','float metalnessFactor=(vMat3.x<.3&&vMat3.x>.2&&vMat3.y+vMat3.z==0.)?.9:0.;')
  .replace('#include <color_fragment>',`#include <color_fragment>
  {float f=n3(vBind*vec3(300.,260.,300.));diffuseColor.rgb*=1.-min(.32,vMat3.z*.11)*f;diffuseColor.rgb*=1.-vMat3.y*.18*n3(vBind*vec3(13.,17.,13.));}`)
  .replace('#include <normal_fragment_maps>',`{float h=hgt(vBind);vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);vec3 R1=cross(dy,normal),R2=cross(normal,dx);float dt=dot(dx,R1)*faceDirection;vec3 gr=sign(dt)*(dFdx(h)*R1+dFdy(h)*R2);float fade=1.-smoothstep(3.,14.,vViewPosition.z);normal=normalize(abs(dt)*normal-gr*fade);}`)
  .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
- {float fr=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.);totalEmissiveRadiance+=diffuseColor.rgb*fr*.10*min(1.,vMat3.x);}`)};return m})();
+ {float fr=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.);gSheen=fr*min(1.,vMat3.x);}`)
+ .replace('#include <aomap_fragment>',`#include <aomap_fragment>
+ {vec3 sh=(reflectedLight.indirectDiffuse+.6*reflectedLight.directDiffuse)*gSheen;reflectedLight.indirectDiffuse+=sh*1.1;}`)};return m})();
 const CLIPS={};
 export async function loadClips(){const res=await fetch(new URL('../data/anim.json',import.meta.url));if(!res.ok)throw new Error('could not load data/anim.json');const ANIM=await res.json();
 for(const[k,c]of Object.entries(ANIM.clips)){const s=atob(c.b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);const d=new Int16Array(u.buffer),st=3+22*4,times=[];const n=c.n;for(let i=0;i<=n;i++)times.push(i/n*c.d);

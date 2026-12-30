@@ -37,6 +37,7 @@ Travel on foot, by car or by flying sleigh through Harlem, Midtown, Central Park
 - **Flying sleigh:** fly on magic, which recharges on the ground and with cookies.
 - **Police heat:** a five-star wanted level that fades once you get out of sight.
 - **Winter survival:** blizzards cut visibility and drain warmth. Street fires restore it.
+- **Physically based rendering:** HDRI lighting, normal and roughness maps, wet-street reflections, contact shadows, height fog, temporal anti-aliasing and motion blur.
 - **Synthesized audio:** the carols and sound effects are generated in the browser.
 
 ## Getting started
@@ -85,18 +86,31 @@ The game is plain HTML, CSS and JavaScript modules, with no build step or packag
 |---|---|
 | `index.html` | Page markup and three.js import map |
 | `css/style.css` | Styles for the HUD, menus and screens |
-| `data/` | Motion clips and photo textures |
+| `data/` | Motion clips, photo textures and the HDRI |
 | `docs/media/` | README images and preview GIF |
 | `src/core.js` | Renderer, quality settings, geometry helpers |
 | `src/map.js` | City layout, collisions, route finding |
 | `src/chars.js`, `src/outfits.js` | Characters, poses, clothes |
 | `src/materials.js` | Shaders and generated textures |
+| `src/pbr.js` | Image-based lighting, detail normal and roughness maps, fog |
+| `src/post.js` | Post-processing: AO, TAA, motion blur, depth of field, bloom, tone mapping |
 | `src/world.js` | Buildings, park, bridge, street furniture |
 | `src/vehicles.js` | Cars, sleigh, reindeer |
 | `src/fx.js`, `src/real.js` | Snow, lights, motion blur, breakable props, vaulting |
 | `src/audio.js` | Music and sound effects |
 | `src/game.js` | Gameplay, deliveries, police, NPCs |
 | `src/ui.js`, `src/main.js` | HUD, menus, input, main loop |
+
+### Graphics quality
+
+| | Low | Medium | High |
+|---|:---:|:---:|:---:|
+| HDRI lighting, normal and roughness maps, fog, bloom, auto exposure | ✓ | ✓ | ✓ |
+| Shadow maps, ambient occlusion, contact shadows | | ✓ | ✓ |
+| Temporal anti-aliasing, motion blur, cutscene depth of field | | ✓ | ✓ |
+| Mirrored wet streets, live HDR reflection probe | | | ✓ |
+
+Settings for each level are in `QUAL` in `src/core.js`.
 
 ## Deployment
 
@@ -106,6 +120,7 @@ The game is a static site and has no build step. Any static host can serve it. O
 
 - [three.js](https://threejs.org) r160 (MIT), loaded from jsDelivr.
 - Brick and water textures come from the three.js examples.
+- Night street HDRI: [Blaubeuren Church Square](https://polyhaven.com/a/blaubeuren_church_square) from Poly Haven (CC0), resized.
 - Walk, run and gesture motion is converted from the Mixamo characters in the three.js examples.
 - *Jingle Bells*, *Deck the Halls* and *Carol of the Bells* are played by the game's own synthesizer.
 

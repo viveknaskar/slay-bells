@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {clamp, lerp, mulberry, noise3} from './chars.js';
 import {GB, PI, R, RI, TAU, UT, V3, cv, mat4, pick, rnd, scene, tex} from './core.js';
 import {LX, LZ, NX, NZ, RIV, RIVZ0, RIVZ1, addCol, addRamp, inBlock, isPark, roadH, roadV} from './map.js';
+import {detailed} from './pbr.js';
 import {MAT, NOISE_GLSL, roadMat, towerTex, walkMat, waterMat} from './materials.js';
 import {PREF, addProp} from './real.js';
 
@@ -92,7 +93,7 @@ export function buildWorld(){const trees=[],pines=[],piles=[],lamps=[],hyd=[],bi
   for(let k=0;k<4;k++){const x=[270,318,270,318][k],z=[292,292,326,326][k];lightString([x,7,z],[px,9,pz],1.4,24,.06)}FIRES.push([280,.16,322],[308,.16,322])}
  // --- park
  for(let k=0;k<230;k++){const x=R(180,324),z=R(96,240);const dx=Math.abs(x-252-14*Math.sin(z/24)),dz=Math.abs(z-168-10*Math.sin(x/20));if(dx<4||dz<4||Math.hypot((x-285)/1.5,z-130)<17)continue;const s=R(.8,1.5);(rnd()<.42?pines:trees).push(mat4(x,.1,z,R(0,6),s,s*R(.9,1.2),s));addCol({x0:x-.25,x1:x+.25,z0:z-.25,z1:z+.25,h:4})}
- {const pond=new THREE.Mesh(new THREE.CircleGeometry(15,48).rotateX(-PI/2),new THREE.MeshStandardMaterial({color:0x7fa0bc,roughness:.16,metalness:.1,envMapIntensity:1.5}));pond.scale.x=1.5;pond.position.set(285,.19,130);pond.receiveShadow=true;scene.add(pond);for(let k=0;k<10;k++){const a=k/10*TAU;LAMPS.push([285+Math.sin(a)*27,130+Math.cos(a)*18.5,a,1])}}
+ {const pond=new THREE.Mesh(new THREE.CircleGeometry(15,48).rotateX(-PI/2),detailed(new THREE.MeshStandardMaterial({color:0x7fa0bc,roughness:.16,envMapIntensity:1.2}),'snow',.35,.12));pond.scale.x=1.5;pond.position.set(285,.19,130);pond.receiveShadow=true;scene.add(pond);for(let k=0;k<10;k++){const a=k/10*TAU;LAMPS.push([285+Math.sin(a)*27,130+Math.cos(a)*18.5,a,1])}}
  for(let z=100;z<240;z+=20)LAMPS.push([252+14*Math.sin(z/24)+4,z,0,1]);for(let x=184;x<322;x+=20)LAMPS.push([x,168+10*Math.sin(x/20)+4,0,1]);FIRES.push([246,.16,176]);
  // --- street furniture along curbs
  const curb=(x,z,h,skip)=>{};
@@ -115,7 +116,7 @@ export function buildWorld(){const trees=[],pines=[],piles=[],lamps=[],hyd=[],bi
   const B=new GB();B.geo(new THREE.CylinderGeometry(.32,.26,.85,14),mat4(0,.43,0),[.03,.08,.05]);B.geo(new THREE.TorusGeometry(.32,.03,6,16),mat4(0,.86,0,0,1,1,1,PI/2),[.03,.08,.05]);B.geo(new THREE.SphereGeometry(.27,10,8),mat4(0,.82,0),[.05,.05,.055]);bins.forEach((m,i)=>{m.i=i;addProp('bin',i,m.elements[12],m.elements[14],.32,1.08)});inst(B.build(),MAT.plain,bins,true,false,'bin')}
  // fire barrels + steam vents
  FIRES.push([12+84*1,.16,LZ[4]+9.2],[LX[4]+20,.16,LZ[6]+9],[LX[1]+30,.16,LZ[7]+9],[LX[5]+40,.16,LZ[1]-9],[LX[0]+40,.16,LZ[2]+9],[LX[4]+40,.16,LZ[4]-9]);
- {const G=new GB();G.geo(new THREE.CylinderGeometry(.34,.34,.95,16,1,true),mat4(0,.48,0),[.12,.06,.035]);for(const y of[.1,.5,.92])G.geo(new THREE.TorusGeometry(.345,.02,5,16),mat4(0,y,0,0,1,1,1,PI/2),[.09,.05,.03]);const m=inst(G.build(),MAT.metal,FIRES.map(f=>mat4(...f)));m.material=new THREE.MeshStandardMaterial({vertexColors:true,side:2,roughness:.8});for(const f of FIRES)addCol({x0:f[0]-.3,x1:f[0]+.3,z0:f[2]-.3,z1:f[2]+.3,h:1.1})}
+ {const G=new GB();G.geo(new THREE.CylinderGeometry(.34,.34,.95,16,1,true),mat4(0,.48,0),[.12,.06,.035]);for(const y of[.1,.5,.92])G.geo(new THREE.TorusGeometry(.345,.02,5,16),mat4(0,y,0,0,1,1,1,PI/2),[.09,.05,.03]);const m=inst(G.build(),MAT.metal,FIRES.map(f=>mat4(...f)));m.material=detailed(new THREE.MeshStandardMaterial({vertexColors:true,side:2,roughness:.75,metalness:.5}),'metal',2,.5);for(const f of FIRES)addCol({x0:f[0]-.3,x1:f[0]+.3,z0:f[2]-.3,z1:f[2]+.3,h:1.1})}
  for(let k=0;k<26;k++){const v=rnd()<.5,i=RI(0,NX),j=pick([0,1,2,3,4,6,7]);if(v&&roadV(i,j))STEAM.push([LX[i]+R(-3,3),0,LZ[j]+R(14,70)]);else if(roadH(Math.min(i,5),j))STEAM.push([LX[Math.min(i,5)]+R(14,70),0,LZ[j]+R(-3,3)])}
  for(const s of STEAM)gb(s[0],s[2],'metal').geo(new THREE.CylinderGeometry(.45,.45,.03,20),mat4(s[0],.012,s[2]),[.05,.05,.055]);
  // traffic lights

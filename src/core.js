@@ -4,14 +4,15 @@ import {mulberry} from './chars.js';
 // ===== CORE: renderer, quality, helpers =====
 export const $=id=>document.getElementById(id);
 export const PI=Math.PI,TAU=PI*2;
-export const QUAL={low:{pr:.75,shadow:0,refl:0,bloom:1,snow:4000,peds:10,cars:14,aa:0},med:{pr:1,shadow:1024,refl:0,bloom:1,snow:8000,peds:16,cars:20,aa:2},high:{pr:1.25,shadow:2048,refl:1,bloom:1,snow:13000,peds:22,cars:26,aa:4}};
+// ao = GTAO slices, probe = live HDR reflection probe, refl = mirrored render for wet streets
+export const QUAL={low:{pr:.75,shadow:0,refl:0,snow:4000,peds:10,cars:14,taa:0,ao:0,probe:0},med:{pr:1,shadow:1024,refl:0,snow:8000,peds:16,cars:20,taa:1,ao:1,probe:0},high:{pr:1.25,shadow:2048,refl:1,snow:13000,peds:22,cars:26,taa:1,ao:2,probe:1}};
 export let store={};try{store=JSON.parse(localStorage.getItem('slaybells')||'{}')}catch(e){}
 export const saveStore=()=>{try{localStorage.setItem('slaybells',JSON.stringify(store))}catch(e){}};
 export const TOUCH=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;
 export let qName=store.q||(TOUCH?'low':'med'),Q=QUAL[qName];
 export const canvas=$('c');
 export const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.enabled=true;renderer.info.autoReset=false;
+renderer.toneMapping=THREE.NoToneMapping;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.enabled=true;renderer.info.autoReset=false;
 export const scene=new THREE.Scene();export const FOGC=new THREE.Color(0x2a3346);scene.fog=new THREE.FogExp2(FOGC.clone(),.0052);
 export const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.12,1500);
 export const rnd=mulberry(20261225);export const R=(a,b)=>a+(b-a)*rnd(),RI=(a,b)=>Math.floor(R(a,b+1)),pick=a=>a[Math.floor(rnd()*a.length)];

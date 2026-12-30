@@ -1,33 +1,20 @@
 import * as THREE from 'three';
-import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {M, angDiff, charMat, clamp, lerp, noise3, sstep} from './chars.js';
-import {PI, Q, TAU, UT, V3, camera, mat4, scene} from './core.js';
+import {PI, TAU, UT, V3, camera, mat4, scene} from './core.js';
 import {CELL, colsAt, gk, groundH, pushOut} from './map.js';
 import {NOISE_GLSL} from './materials.js';
 import {LAMPS, poolMat} from './world.js';
 import {KINDS, NW, VEH, VT, _a, _eu, _p, _qq, _s, bodyGeo, sleigh} from './vehicles.js';
 import {_v1, _v2, burst, frameN, puff, setLampT, snowPts, track} from './fx.js';
 import {AC, NB, SFX, master} from './audio.js';
+import {NB_} from './post.js';
 import {G, GOONS, P, PEDS, heat, hurt, inp} from './game.js';
 
 // ===== STREET REALISM: motion blur, wheels, suspension, beams, spray, breakables, vaulting =====
-// ---- post: contact shadows + per-object motion blur, both read from the depth buffer
-export let realP;const NB_=8,_pvp=new THREE.Matrix4(),_vp=new THREE.Matrix4();
-export function makeRealPass(){const arr=(f)=>Array.from({length:NB_},f);const p=new ShaderPass({uniforms:{tDiffuse:{value:null},tZ:{value:null},iVP:{value:new THREE.Matrix4()},pVP:{value:new THREE.Matrix4()},iP:{value:new THREE.Matrix4()},P0:{value:new THREE.Matrix4()},bI:{value:arr(()=>new THREE.Matrix4())},bP:{value:arr(()=>new THREE.Matrix4())},bH:{value:arr(()=>new THREE.Vector3())},bC:{value:arr(()=>new THREE.Vector3())},nB:{value:0},sh:{value:.5},ao:{value:1},px:{value:new THREE.Vector2()},t:UT.time},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D tDiffuse;uniform highp sampler2D tZ;uniform mat4 iVP,pVP,iP,P0,bI[${NB_}],bP[${NB_}];uniform vec3 bH[${NB_}],bC[${NB_}];uniform int nB;uniform float sh,ao,t;uniform vec2 px;varying vec2 u;
- vec3 vpos(vec2 q){float z=texture2D(tZ,q).r;vec4 p=iP*vec4(vec3(q,z)*2.-1.,1.);return p.xyz/p.w;}
- vec3 velo(vec2 q){float z=texture2D(tZ,q).r;vec4 w=iVP*vec4(vec3(q,z)*2.-1.,1.);w/=w.w;vec4 o=w;for(int i=0;i<${NB_};i++){if(i>=nB)break;vec3 l=(bI[i]*w).xyz;vec3 d=abs(l-bC[i])-bH[i];if(max(d.x,max(d.y,d.z))<0.){o=bP[i]*vec4(l,1.);break;}}vec4 c=pVP*vec4(o.xyz,1.);vec2 pv=c.xy/c.w*.5+.5;return vec3(c.w>0.?(q-pv)*sh:vec2(0.),z);}
- float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
- void main(){vec3 v=velo(u);vec2 a=vec2(px.y/px.x,1.);
-  // let fast foreground objects smear over what is behind them
-  for(int i=0;i<4;i++){vec2 o=(i==0?vec2(1.,0.):i==1?vec2(-1.,0.):i==2?vec2(.45,.3):vec2(-.45,-.3))*a*.022;vec3 q=velo(clamp(u+o,0.,1.));if(q.z<v.z-.00002&&dot(q.xy,q.xy)>dot(v.xy,v.xy)*1.6)v=vec3(q.xy*.8,q.z);}
-  float l=length(v.xy/a);if(l>.055)v.xy*=.055/l;float j=ign(gl_FragCoord.xy+fract(t)*61.)-.5;vec3 c=vec3(0.);float n=0.;
-  if(l<.0012){c=texture2D(tDiffuse,u).rgb;n=1.;}else for(int i=0;i<11;i++){float k=(float(i)+j)/10.-.5;c+=min(texture2D(tDiffuse,clamp(u+v.xy*k,.001,.999)).rgb,vec3(30.));n+=1.;}
-  c/=n;
-  if(ao>0.){vec3 P=vpos(u);float D=-P.z;if(D<60.){vec3 N=normalize(cross(dFdx(P),dFdy(P)));float r=.62,s=r*P0[1][1]*.5/D,oc=0.,A=ign(gl_FragCoord.xy)*6.283;for(int i=0;i<8;i++){float f=(float(i)+.6)/8.;float g=A+float(i)*2.4;vec2 o=vec2(cos(g),sin(g))*s*f*a;vec3 S=vpos(u+o)-P;float d=length(S);oc+=max(0.,dot(N,S)/(d+.001)-.18)*smoothstep(1.3,.25,d);}c*=1.-ao*min(.72,oc*.21)*(1.-smoothstep(28.,60.,D));}}
-  gl_FragColor=vec4(clamp(c,0.,40.),1.);}`});p.material.extensions={derivatives:true};
- const base=p.render.bind(p);p.render=(r,w,rd,dt,m)=>{p.uniforms.tZ.value=rd.depthTexture;base(r,w,rd,dt,m)};realP=p;return p}
-const _M=new THREE.Matrix4();export function realPassUpdate(dt){const u=realP.uniforms;camera.updateMatrixWorld();_vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);u.pVP.value.copy(frameN<2||G.camCut?_vp:_pvp);u.iVP.value.copy(_vp).invert();_pvp.copy(_vp);u.iP.value.copy(camera.projectionMatrixInverse);u.P0.value.copy(camera.projectionMatrix);u.sh.value=clamp((1/62)/Math.max(dt,.004),.15,1.1);u.px.value.set(innerWidth,innerHeight);u.ao.value=Q.aa?1:0;
- const L=VEH.map(v=>[Math.hypot(v.x-camera.position.x,v.z-camera.position.z)-(v===P.veh?99:0),v]).filter(a=>a[0]<70).sort((a,b)=>a[0]-b[0]).slice(0,4).map(a=>a[1]);const F=[G.cut?.n,G.leftover,...GOONS,...PEDS].filter(n=>n&&n.ch.g.visible&&(n.fly||n.on)).map(n=>[Math.hypot(n.x-camera.position.x,n.z-camera.position.z)-(n.fly?30:0),n]).filter(a=>a[0]<9).sort((a,b)=>a[0]-b[0]).slice(0,3).map(a=>a[1]);const items=[P.veh===sleigh?sleigh:P,...L.slice(0,2),...F,...L.slice(2)];let n=0;for(const v of items){if(n>=NB_)break;_eu.set(0,v.h,0);_M.compose(_p.set(v.x,v.y,v.z),_qq.setFromEuler(_eu),_s);if(!v._M||G.camCut||Math.hypot(v._M.elements[12]-v.x,v._M.elements[14]-v.z)>6)v._M=_M.clone();u.bI.value[n].copy(_M).invert();u.bP.value[n].copy(v._M);v._M.copy(_M);if(v===sleigh){u.bC.value[n].set(0,1.45,2.7);u.bH.value[n].set(1.15,1.4,5.0)}else if(v===P||v.ch){u.bC.value[n].set(0,v.fly?1.0:1.03,0);v.fly?u.bH.value[n].set(1.3,1.5,1.3):u.bH.value[n].set(.6,.98,.55)}else{u.bC.value[n].set(0,1.1,0);u.bH.value[n].set(v.W+.2,1.05,v.hl+.15)}n++}u.nB.value=n;G.camCut=false}
+// ---- feeds the velocity pass: camera matrices plus the rigid motion of the closest cars, people and the sleigh. Returns true on a camera cut
+const _pvp=new THREE.Matrix4(),_vp=new THREE.Matrix4(),_M=new THREE.Matrix4();
+export function velocityUpdate(u,dt){const snap=frameN<2||!!G.camCut;_vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);u.cVP.value.copy(_vp);u.pVP.value.copy(snap?_vp:_pvp);_pvp.copy(_vp);u.sh.value=clamp((1/62)/Math.max(dt,.004),.15,1.1);
+ const L=VEH.map(v=>[Math.hypot(v.x-camera.position.x,v.z-camera.position.z)-(v===P.veh?99:0),v]).filter(a=>a[0]<70).sort((a,b)=>a[0]-b[0]).slice(0,4).map(a=>a[1]);const F=[G.cut?.n,G.leftover,...GOONS,...PEDS].filter(n=>n&&n.ch.g.visible&&(n.fly||n.on)).map(n=>[Math.hypot(n.x-camera.position.x,n.z-camera.position.z)-(n.fly?30:0),n]).filter(a=>a[0]<9).sort((a,b)=>a[0]-b[0]).slice(0,3).map(a=>a[1]);const items=[P.veh===sleigh?sleigh:P,...L.slice(0,2),...F,...L.slice(2)];let n=0;for(const v of items){if(n>=NB_)break;_eu.set(0,v.h,0);_M.compose(_p.set(v.x,v.y,v.z),_qq.setFromEuler(_eu),_s);if(!v._M||G.camCut||Math.hypot(v._M.elements[12]-v.x,v._M.elements[14]-v.z)>6)v._M=_M.clone();u.bI.value[n].copy(_M).invert();u.bP.value[n].copy(v._M);v._M.copy(_M);if(v===sleigh){u.bC.value[n].set(0,1.45,2.7);u.bH.value[n].set(1.15,1.4,5.0)}else if(v===P||v.ch){u.bC.value[n].set(0,v.fly?1.0:1.03,0);v.fly?u.bH.value[n].set(1.3,1.5,1.3):u.bH.value[n].set(.6,.98,.55)}else{u.bC.value[n].set(0,1.1,0);u.bH.value[n].set(v.W+.2,1.05,v.hl+.15)}n++}u.nB.value=n;G.camCut=false;return snap}
 // ---- car paint: clear coat, panel gaps, road salt, dusted snow
 export function carPaint(t){const v=VT[t],m=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.32,metalness:.35,clearcoat:1,clearcoatRoughness:.06,envMapIntensity:1.25});const[c0,c1]=v.cab,hl=v.L/2,f=x=>'('+x.toFixed(3)+')';m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO,vN0;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position;vN0=normal;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vO,vN0;float salt;'+NOISE_GLSL+'float ln(float d,float w){float a=fwidth(d)+.0008;return 1.-smoothstep(w,w+a,abs(d));}').replace('#include <color_fragment>',`#include <color_fragment>
  {float sd=step(.55,abs(vN0.x)),tp=step(.55,vN0.y);float g=0.;float yb=step(.36,vO.y)*step(vO.y,${f(v.belt)});g=max(g,sd*yb*ln(vO.z-${f(c1-.28)},.006));g=max(g,sd*yb*ln(vO.z-${f((c0+c1)/2+.1)},.006));g=max(g,sd*yb*ln(vO.z-${f(c0+.42)},.006));g=max(g,sd*step(${f(c0+.42)},vO.z)*step(vO.z,${f(c1-.28)})*ln(vO.y-.37,.006));
@@ -35,7 +22,10 @@ export function carPaint(t){const v=VT[t],m=new THREE.MeshPhysicalMaterial({vert
  float cr=sd*ln(vO.y-${f(v.belt*.79)},.012)*.35;diffuseColor.rgb*=1.-g*.92;diffuseColor.rgb*=1.-cr*.5;
  salt=smoothstep(.72,.26,vO.y+.18*(vn(vO.zy*vec2(3.,7.))-.5))*(.55+.5*fb(vO.zy*9.));salt=max(salt,smoothstep(${f(-hl+.28)},${f(-hl)},vO.z)*.45*fb(vO.xy*8.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.345,.35),salt*.62);
  float du=tp*smoothstep(.42,.74,fb(vO.xz*4.5)+.12);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.92),du*.85);salt=max(salt,du);}`)
- .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.9,salt);').replace('#include <clearcoat_pars_fragment>','#include <clearcoat_pars_fragment>').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-salt*.9;')};m.customProgramCacheKey=()=>'paint'+t;return m}
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(roughness,.9,salt);').replace('#include <clearcoat_pars_fragment>','#include <clearcoat_pars_fragment>').replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\nmaterial.clearcoat*=1.-salt*.9;')
+ .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ {// metallic flakes under the clear coat, and grainy salt on top
+ vec2 q=(abs(vN0.y)>.6?vO.xz:abs(vN0.x)>.6?vO.zy:vO.xy)*260.;vec3 fl=vec3(hh(floor(q)),hh(floor(q)+7.),hh(floor(q)+13.))-.5;float fw=1.-smoothstep(.3,1.2,fwidth(q.x)+fwidth(q.y));normal=normalize(normal+fl*mix(.16,.5,salt)*fw);}`)};m.customProgramCacheKey=()=>'paint'+t;return m}
 // ---- wheels, brake lamps, beams (shared instanced meshes)
 let wheelM,brakeM,beamM,hpoolM,spots=[];
 export function buildCarFX(){const wg=bodyGeo(B=>{const Y=[0,1,0],Z=[0,0,1];B.loft([[-.105,.30],[-.095,.335],[-.06,.347],[.06,.347],[.095,.335],[.105,.30],[.1,.24]].map(([x,r])=>({c:[x,0,0],a:r,b:r})),Y,Z,{n:40,col:(p,t)=>{const r=Math.hypot(p[1],p[2]);return r>.34&&Math.sin(t*36)>.2?[.006,.006,.007]:[.02,.02,.022]},mat:[.9,0,.25],wt:NW,cap0:false,cap1:false});

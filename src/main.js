@@ -4,7 +4,7 @@ import {groundH, pushOut} from './map.js';
 import {MAT, buildMaterials, roadMat, walkMat, waterMat} from './materials.js';
 import {buildWorld, coneMat} from './world.js';
 import {VEH, _eu, buildFleet, buildSleigh, drawFleet, poseSleigh, sleigh} from './vehicles.js';
-import {_v1, applyQ, bloomP, buildFX, composer, dynScale, frameN, fxUpdate, gradeP, lightsUpdate, render, setDynScale} from './fx.js';
+import {_v1, applyQ, buildFX, dynScale, frameN, fxUpdate, gradeP, lightsUpdate, render, setDynScale} from './fx.js';
 import {audioUpdate} from './audio.js';
 import {DYN, PROPS, buildCarFX, fleetFX, propsUpdate, vehProps} from './real.js';
 import {G, GOONS, NIGHT, P, PEDS, STOPS, buildGame, camUpdate, carDrive, cutUpdate, flyUpdate, footUpdate, goonUpdate, heat, heatUpdate, inp, keys, pedUpdate, place, policeAI, pressed, shotsUpdate, sleighCall, sleighDrive, spawnTraffic, startStop, survival, timersUpdate, trafficAI, vehVeh, weather, worldUpdate} from './game.js';
@@ -36,5 +36,5 @@ async function boot(){const bar=(t,p)=>{$('lt').textContent=t;$('lb').style.tran
  try{syncOpt();if(TOUCH)touchSetup();await bar('Loading fonts',.05);try{await Promise.race([Promise.all([document.fonts.load('700 40px Oswald'),document.fonts.load('500 40px Oswald')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
  await bar('Painting brownstones',.15);await Promise.all([loadClips(),buildMaterials()]);await bar('Building New York',.4);buildWorld();await bar('Parking the taxis',.6);buildFleet();buildCarFX();buildSleigh();await bar('Waking the reindeer',.72);buildFX();await bar('Checking the list twice',.82);buildGame();buildMap();await bar('Making it snow',.94);poseSleigh(0);P.ch.play('idle');P.ch.g.position.set(P.x,P.y,P.z);P.ch.g.rotation.y=P.h;setState('title');step(.016);render(.016);
  $('loading').hidden=true;$('title').hidden=false;window.READY=1;requestAnimationFrame(frame)}catch(e){console.error(e);$('lt').textContent='Could not start the 3D engine: '+e.message+'. Try a recent Chrome, Edge, Safari or Firefox with hardware acceleration on.'}}
-window.GAME={get PROPS(){return PROPS},get DYN(){return DYN},get bloomP(){return bloomP},get composer(){return composer},MAT,get mats(){return{roadMat,walkMat,waterMat,coneMat,charMat}},G,P,STOPS,VEH,GOONS,PEDS,sleigh:()=>sleigh,camera,step,render,startGame,startStop,keys,scene,renderer,heat,UT,applyQ,setQ:q=>{setQualityName(q);applyQ()},endGame};
+window.GAME={get PROPS(){return PROPS},get DYN(){return DYN},MAT,get mats(){return{roadMat,walkMat,waterMat,coneMat,charMat}},G,P,STOPS,VEH,GOONS,PEDS,sleigh:()=>sleigh,camera,step,render,startGame,startStop,keys,scene,renderer,heat,UT,applyQ,setQ:q=>{setQualityName(q);applyQ()},endGame};
 boot();
