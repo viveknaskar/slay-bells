@@ -91,6 +91,7 @@ The game is plain HTML, CSS and JavaScript modules, with no build step or packag
 | `src/core.js` | Renderer, quality settings, geometry helpers |
 | `src/map.js` | City layout, collisions, route finding |
 | `src/chars.js`, `src/outfits.js` | Characters, poses, clothes |
+| `src/face.js` | Sculpted heads, eyelids, ears, glasses and the per-pixel face shader |
 | `src/materials.js` | Shaders and generated textures |
 | `src/pbr.js` | Image-based lighting, detail normal and roughness maps, fog |
 | `src/post.js` | Post-processing: AO, TAA, motion blur, depth of field, bloom, tone mapping |
